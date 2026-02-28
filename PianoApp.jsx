@@ -95,12 +95,19 @@ function CircleOfFifths({ onKeySelect, selectedKey, highlightKey }) {
   const N=12,ANG=(2*Math.PI)/N;
   const p2xy=(r,a)=>[CX+r*Math.cos(a),CY+r*Math.sin(a)];
   const arc=(r1,r2,sa,ea)=>{
-    const[ax,ay]=p2xy(r2,sa),[bx,by]=p2xy(r2,ea),[cx2,cy2]=p2xy(r1,ea),[dx,dy]=p2xy(r1,sa);
+    const g=0.012;
+    const[ax,ay]=p2xy(r2,sa-g),[bx,by]=p2xy(r2,ea+g),[cx2,cy2]=p2xy(r1,ea+g),[dx,dy]=p2xy(r1,sa-g);
     return `M${ax},${ay}A${r2},${r2},0,0,1,${bx},${by}L${cx2},${cy2}A${r1},${r1},0,0,0,${dx},${dy}Z`;
   };
   return (
-    <svg width="320" height="320" viewBox="0 0 320 320" style={{maxWidth:"100%"}}>
-      <circle cx={CX} cy={CY} r={OR+5} fill="#0e1829" stroke="#1e3a5f" strokeWidth="1"/>
+    <svg width="320" height="320" viewBox="0 0 320 320" style={{maxWidth:"100%",overflow:"hidden"}}>
+      <defs>
+        <clipPath id="circleClip">
+          <circle cx={CX} cy={CY} r={OR+5}/>
+        </clipPath>
+      </defs>
+      <circle cx={CX} cy={CY} r={OR+5} fill="#0e1829"/>
+      <g clipPath="url(#circleClip)">
       {CIRCLE_KEYS.map((k,i)=>{
         const sa=i*ANG-Math.PI/2-ANG/2,ea=sa+ANG,ma=sa+ANG/2;
         const sel=selectedKey===k.name;
@@ -110,12 +117,12 @@ function CircleOfFifths({ onKeySelect, selectedKey, highlightKey }) {
           <g key={i}>
             <path d={arc(MR+8,OR,sa,ea)}
               fill={sel?"#fff":isToday?COLORS[i]+"dd":COLORS[i]}
-              stroke={isToday?"#c9a84c":"#0e1829"} strokeWidth={isToday?2.5:2}
+              stroke={isToday?"#c9a84c":"none"} strokeWidth={isToday?2.5:0}
               style={{cursor:"pointer"}} onPointerDown={()=>onKeySelect(k.name)}/>
             <text x={lx} y={ly} textAnchor="middle" dominantBaseline="central"
               fill={sel?"#1a1a2e":"#fff"} fontSize="13" fontWeight="bold" fontFamily="Lato"
               style={{pointerEvents:"none",userSelect:"none"}}>{k.name}</text>
-            <path d={arc(IR,MR-8,sa,ea)} fill={COLORS[i]+"33"} stroke="#0e1829" strokeWidth="1.5"
+            <path d={arc(IR,MR-8,sa,ea)} fill={COLORS[i]+"33"} stroke="none"
               style={{cursor:"pointer"}} onPointerDown={()=>onKeySelect(k.name)}/>
             <text x={lx2} y={ly2} textAnchor="middle" dominantBaseline="central"
               fill="#aaa" fontSize="10" fontFamily="Lato"
@@ -123,7 +130,8 @@ function CircleOfFifths({ onKeySelect, selectedKey, highlightKey }) {
           </g>
         );
       })}
-      <circle cx={CX} cy={CY} r={IR-5} fill="#0e1829" stroke="#1e3a5f" strokeWidth="1"/>
+      </g>
+      <circle cx={CX} cy={CY} r={IR-4} fill="#0e1829"/>
       <text x={CX} y={CY-6} textAnchor="middle" fill="#c9a84c" fontSize="12" fontWeight="bold" fontFamily="Lato" style={{pointerEvents:"none"}}>Tap a</text>
       <text x={CX} y={CY+10} textAnchor="middle" fill="#c9a84c" fontSize="12" fontWeight="bold" fontFamily="Lato" style={{pointerEvents:"none"}}>key</text>
     </svg>
@@ -199,22 +207,22 @@ function TodayTab() {
                 const ic=INV_COLORS[i];
                 return (
                   <div key={i} style={{
-                    background:done?"#0c1a0c":`linear-gradient(135deg, ${ic}0a 0%, #0e1829 100%)`,
+                    background:`linear-gradient(135deg, ${ic}0a 0%, #0e1829 100%)`,
                     border:`1px solid ${done?"#2a4a2a":ic+"44"}`,
                     borderRadius:"12px",padding:"10px 14px",
-                    transition:"all 0.2s",
+                    transition:"all 0.2s",opacity:done?0.5:1,
                     boxShadow:done?"none":`inset 0 1px 0 ${ic}22`}}>
                     {/* Row header */}
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"8px"}}>
                       <div style={{display:"flex",alignItems:"center",gap:"6px"}}>
                         <div style={{width:"22px",height:"22px",borderRadius:"6px",
-                          background:done?"#1e3a1e":ic+"22",
-                          border:`1px solid ${done?"#3a6a3a":ic+"55"}`,
+                          background:ic+"22",
+                          border:`1px solid ${ic+"55"}`,
                           display:"flex",alignItems:"center",justifyContent:"center"}}>
-                          <span style={{color:done?"#4a8a4a":ic,fontFamily:"Lato",fontWeight:"bold",fontSize:"9px"}}>{i===0?"R":i}</span>
+                          <span style={{color:ic,fontFamily:"Lato",fontWeight:"bold",fontSize:"9px"}}>{i===0?"R":i}</span>
                         </div>
-                        <span style={{color:done?"#4a7a4a":ic,fontFamily:"Lato",fontSize:"13px",fontWeight:"bold",
-                          textDecoration:done?"line-through":"none",opacity:done?0.7:1}}>
+                        <span style={{color:ic,fontFamily:"Lato",fontSize:"13px",fontWeight:"bold",
+                          textDecoration:done?"line-through":"none"}}>
                           {label} {i===0?"Position":"Inversion"}
                         </span>
                       </div>
@@ -223,8 +231,7 @@ function TodayTab() {
                           border:`2px solid ${done?"#4a8a4a":ic+"55"}`,
                           background:done?"#1e3a1e":"transparent",
                           display:"flex",alignItems:"center",justifyContent:"center",
-                          cursor:"pointer",transition:"all 0.2s",
-                          boxShadow:done?`0 0 8px #3a6a3a66`:"none"}}>
+                          cursor:"pointer",transition:"all 0.2s"}}>
                         {done&&<span style={{color:"#6abf6a",fontSize:"15px",lineHeight:1}}>✓</span>}
                       </div>
                     </div>
@@ -234,14 +241,14 @@ function TodayTab() {
                         <div key={ni} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:"3px"}}>
                           <div style={{
                             width:"100%",padding:"6px 4px",
-                            background:done?"#1a2a1a":ic+"1a",
-                            border:`1px solid ${done?"#2a4a2a":ic+"55"}`,
+                            background:ic+"1a",
+                            border:`1px solid ${ic+"55"}`,
                             borderRadius:"8px",
                             textAlign:"center",
-                            boxShadow:done?"none":`0 2px 6px ${ic}1a`}}>
-                            <div style={{color:done?"#4a7a4a":ic,fontSize:"14px",fontFamily:"Lato",fontWeight:"bold"}}>{n}</div>
+                            boxShadow:`0 2px 6px ${ic}1a`}}>
+                            <div style={{color:ic,fontSize:"14px",fontFamily:"Lato",fontWeight:"bold"}}>{n}</div>
                           </div>
-                          <div style={{color:done?"#2a4a2a":"#555",fontSize:"10px",fontFamily:"Lato",letterSpacing:"0.5px"}}>{degrees[ni]}</div>
+                          <div style={{color:"#555",fontSize:"10px",fontFamily:"Lato",letterSpacing:"0.5px"}}>{degrees[ni]}</div>
                         </div>
                       ))}
                     </div>
@@ -278,9 +285,9 @@ function TodayTab() {
           const scaleKey=`${scaleType}_${hand}`;
           const scaleDone=!!checked[scaleKey];
           return (
-            <div style={{background:"#0e1829",border:`1px solid ${scaleDone?"#3a6a3a":color+"44"}`,borderRadius:"14px",padding:"16px 18px",opacity:scaleDone?0.7:1,transition:"all 0.2s"}}>
+            <div style={{background:"#0e1829",border:`1px solid ${scaleDone?"#2a4a2a":color+"44"}`,borderRadius:"14px",padding:"16px 18px",opacity:scaleDone?0.5:1,transition:"all 0.2s"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"14px"}}>
-                <div style={{color:scaleDone?"#4a8a4a":color,fontSize:"15px",fontFamily:"Lato",fontWeight:"bold",
+                <div style={{color:color,fontSize:"15px",fontFamily:"Lato",fontWeight:"bold",
                   textDecoration:scaleDone?"line-through":"none"}}>
                   {key} {isMajor?"Major":"Natural Minor"} Scale
                 </div>
